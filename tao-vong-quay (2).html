@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tạo Vòng Quay</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0c0d17;color:#eef0ff;font-family:system-ui,Roboto,sans-serif}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:560px;margin:auto;overflow:hidden}
+#xem{height:40%;flex:none;display:flex;justify-content:center;align-items:center;padding:10px;background:radial-gradient(circle at 50% 40%,#1d1b3a,#07070e 75%)}
+#c{display:block;flex:none;border-radius:12px;outline:1px solid #34355c}
+.hang{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;font-size:13px;color:#989abd}
+.hang input{width:72px;padding:8px;border-radius:10px;border:1px solid #2e3052;background:#0d0e1b;color:#fff;font-size:15px;text-align:center}
+.hang button{flex:none;min-height:36px;padding:0 14px;color:#ff8aa3}
+.them{width:100%;margin-top:14px;border:1.5px dashed #ffc94d;color:#ffc94d}
+.chon-ds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.chon-ds button{padding:8px 4px;line-height:1.35}
+.chon-ds button small{display:block;font-weight:400;font-size:11px;color:#989abd}
+.chon-ds button.chon{border-color:#ffc94d;background:#33290f}
+#xem{min-height:0;overflow:hidden}
+.thanh{display:flex;gap:8px;padding:10px 14px}
+button{flex:1;min-height:44px;border:1px solid #2e3052;border-radius:12px;background:#191b2e;color:#fff;font:700 14px system-ui,Roboto,sans-serif}
+button:active{transform:scale(.97)}
+button.chinh{background:linear-gradient(135deg,#ffdf75,#ffb938);border:0;color:#201600;flex:1.3}
+button:disabled{opacity:.45}
+#tab{display:flex;margin:0 14px;padding:4px;gap:4px;background:#15162a;border-radius:14px}
+#tab button{border:0;background:none;color:#9294b8;min-height:38px;font-size:12.5px;padding:0 2px;white-space:nowrap}
+#tab button.chon{background:#2d3058;color:#fff}
+#tb{font-size:12px;color:#8fe0a6;padding:0 16px;text-align:center}
+#tb:not(:empty){padding-top:8px}
+#bang{flex:1;overflow-y:auto;padding:12px 14px 40px}
+.the{background:#15162a;border:1px solid #26284a;border-radius:16px;padding:14px;margin-bottom:12px}
+.the.do{border-left:4px solid #e0486b}
+.the.xanh{border-left:4px solid #5577f0}
+h3{margin:0 0 4px;font-size:15px}
+label{display:block;font-size:12px;color:#989abd;margin:12px 0 6px}
+input[type=text]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #2e3052;background:#0d0e1b;color:#fff;font-size:15px;margin-bottom:6px;outline:none}
+input[type=text]:focus{border-color:#ffc94d}
+input[type=range]{width:100%;accent-color:#ffc94d}
+.ds{display:flex;flex-wrap:wrap;gap:10px}
+.o{position:relative;width:66px;height:88px;border-radius:12px;border:1.5px dashed #4a4d7c;background:#0d0e1b center/cover;display:flex;align-items:center;justify-content:center;font-size:28px;color:#6f72a0}
+.o.co{border:1.5px solid #ffc94d}
+.o input{display:none}
+.o video{width:100%;height:100%;object-fit:cover;border-radius:11px;pointer-events:none}
+.o em{position:absolute;left:4px;bottom:4px;padding:1px 5px;border-radius:5px;background:#000b;color:#fff;font:700 10px system-ui}
+.phu{position:fixed;inset:0;z-index:9;background:#000c;display:flex;justify-content:center;align-items:flex-end}
+.hop-sua{width:100%;max-width:560px;max-height:96dvh;overflow-y:auto;background:#15162a;border-radius:20px 20px 0 0;padding:16px}
+.hop-sua canvas{display:block;margin:10px auto 4px;width:min(46vw,200px);aspect-ratio:154/207;border:2px solid #ffc94d;border-radius:12px;touch-action:none;background:#0d0e1b}
+.goi-y{text-align:center;font-size:12px;color:#989abd}
+.hop-sua .thanh{padding:12px 0 0}
+.xoa{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;background:#e0486b;color:#fff;font-size:15px;line-height:24px;text-align:center}
+</style>
+</head>
+<body>
+<div id="xem"><canvas id="c"></canvas></div>
+<div class="thanh">
+  <button id="lai">↻ Quay lại</button>
+  <button id="video" class="chinh">⬇ Tải video</button>
+  <button id="code">⬇ Tải code</button>
+</div>
+<div id="tab">
+  <button data-t="anh" class="chon">🖼 Hình ảnh</button>
+  <button data-t="chu">✏️ Chữ</button>
+  <button data-t="video">🎬 Video</button>
+  <button data-t="khac">⚙️ Khác</button>
+</div>
+<div id="tb"></div>
+<div id="bang"></div>
+
+<script id="may">
+let W = 576;
+const H = 1024, BUOC = 176, CW = 154, CH = 207;
+const TI = {'9:16':9/16, '16:9':16/9, '1:1':1, '4:5':4/5};
+const TREN = {cham:3.3, dung:5.2, loe:5.5};
+const DUOI = {cham:5.8, dung:7.9, loe:8.5};
+const HET = 10;
+// mỗi câu thêm kéo dài video đúng bằng số giây của nó
+const giayCau = c => Math.min(30, Math.max(.5, +c.giay || 2.5));
+const tongGiay = () => (CFG.them || []).reduce((a,c) => a + giayCau(c), HET);
+function cauThem(t){
+  let moc = HET, ra = null;
+  for(const c of CFG.them || []){
+    if(t >= moc) ra = c;
+    moc += giayCau(c);
+  }
+  return ra;
+}
+// chữ dài thì tự xuống dòng
+function tachDong(t, toiDa){
+  const ra = []; let dong = '';
+  for(const tu of String(t).split(/\s+/).filter(Boolean)){
+    const thu = dong ? dong + ' ' + tu : tu;
+    if(dong && g.measureText(thu).width > toiDa){ ra.push(dong); dong = tu; }
+    else dong = thu;
+  }
+  if(dong) ra.push(dong);
+  return ra;
+}
+function veCauThem(c){
+  const rongMax = Math.min(W-50, 700);
+  g.font = '800 28'+FONT;
+  const a = tachDong(c.vi, rongMax).slice(0,3);
+  const ra = a.map(x => g.measureText(x).width);
+  g.font = '600 18'+FONT;
+  const p = tachDong(c.en, rongMax).slice(0,2);
+  p.forEach(x => ra.push(g.measureText(x).width));
+  if(!ra.length) return;
+  const rong = Math.min(Math.max(150, ...ra) + 36, W-16);
+  const cao = a.length*34 + p.length*24 + 18;
+  let y = 547 - cao/2;
+  hop((W-rong)/2, y, rong, cao);
+  y += 9;
+  a.forEach(x => { chu(x, y+17, 28, '#fff', 800); y += 34; });
+  p.forEach(x => { chu(x, y+12, 18, '#bcd2ff', 600); y += 24; });
+}
+const FONT = 'px Inter, Roboto, system-ui, sans-serif';
+const cv = document.getElementById('c');
+let g = cv.getContext('2d', {alpha:false});
+let K = 1, hinhSan = {};
+
+// độ phân giải: xem trước thì vừa màn hình, xuất video thì 720x1280
+function datRong(){ W = H*(TI[CFG.tiLe] || TI['9:16']); }
+// canh khung vừa chỗ hiển thị, không méo
+function khop(){
+  const o = cv.parentNode, cs = getComputedStyle(o);
+  const rong = o.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const cao = o.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const s = Math.min(rong/W, cao/H);
+  cv.style.width = W*s + 'px'; cv.style.height = H*s + 'px';
+}
+// cỡ video xuất ra: số p là cạnh ngắn
+function coXuat(){
+  datRong();
+  const k = CFG.chatLuong / Math.min(W, H), chan = n => Math.round(n/2)*2;
+  return {k, w:chan(W*k), h:chan(H*k)};
+}
+function datTiLe(k){
+  datRong(); khop();
+  K = k;
+  cv.width = Math.round(W*k/2)*2; cv.height = Math.round(H*k/2)*2;
+  g.setTransform(cv.width/W,0,0,cv.height/H,0,0);
+  hinhSan = {};
+}
+function tiLeXem(){
+  datRong(); khop();
+  return Math.min(1.25, Math.max(.3, parseFloat(cv.style.width)*(window.devicePixelRatio||1)/W));
+}
+// xem lại khi đổi tỉ lệ hoặc xoay máy
+function dungLai(){ datTiLe(tiLeXem()); quayLai(); }
+
+// vẽ một lần ra canvas phụ rồi dùng lại
+function dung(khoa, w, h, ve){
+  let c = hinhSan[khoa];
+  if(!c){
+    c = hinhSan[khoa] = document.createElement('canvas');
+    c.width = Math.ceil(w*K); c.height = Math.ceil(h*K);
+    const cu = g;
+    g = c.getContext('2d');
+    g.setTransform(K,0,0,K,0,0);
+    ve();
+    g = cu;
+  }
+  return c;
+}
+function dan(c,x,y){ g.drawImage(c, x, y, c.width/K, c.height/K); }
+
+const kho = {}, soHieu = new Map();
+const laVideo = src => String(src).slice(0,11) === 'data:video/';
+// đặt số ngắn cho mỗi file, khỏi ghép chuỗi dài mỗi khung hình
+function ma(src){
+  if(!soHieu.has(src)) soHieu.set(src, soHieu.size + 1);
+  return soHieu.get(src);
+}
+function nguon(src){
+  if(!kho[ma(src)]){
+    const e = laVideo(src) ? document.createElement('video') : new Image();
+    if(laVideo(src)){ e.muted = true; e.loop = true; e.playsInline = true; e.preload = 'auto'; }
+    e.src = src;
+    kho[ma(src)] = e;
+  }
+  return kho[ma(src)];
+}
+function anh(src){
+  if(!src) return null;
+  const e = nguon(src);
+  if(laVideo(src)){
+    if(e.readyState >= 2) e.san = true;      // đang tua vẫn giữ khung cũ, khỏi chớp
+    return e.san && e.videoWidth ? e : null;
+  }
+  return e.complete && e.naturalWidth ? e : null;
+}
+function dsFile(){
+  return [...CFG.anhTren, ...CFG.anhDuoi, CFG.giuaTren, CFG.giuaDuoi].filter(Boolean);
+}
+const coVideo = () => dsFile().some(laVideo);
+// ===== thông số cắt và thời gian của từng file =====
+const khoaNho = {};
+function khoaFile(src){
+  const n = ma(src);
+  return khoaNho[n] || (khoaNho[n] = src.length + '_' + src.slice(src.length>>1, (src.length>>1)+24) + src.slice(-32));
+}
+// z: phóng to, x y: vị trí cắt, tu den: giây hiện, a b: đoạn video
+const suaCua = src => Object.assign({z:1, x:.5, y:.5, tu:0, den:null, a:0, b:null},
+  (CFG.sua || {})[khoaFile(src)]);
+function dangHien(src, t){
+  const o = suaCua(src);
+  return t >= o.tu && (o.den === null || t < o.den);
+}
+const locHien = (src, t) => src && dangHien(src, t) ? src : '';
+// vẽ cho kín thẻ theo vùng đã cắt, không méo
+function veKin(e, x, y, src){
+  const w = e.videoWidth || e.naturalWidth, h = e.videoHeight || e.naturalHeight;
+  const o = suaCua(src);
+  const s = Math.max(CW/w, CH/h)*o.z;
+  g.drawImage(e, (w-CW/s)*o.x, (h-CH/s)*o.y, CW/s, CH/s, x, y, CW, CH);
+}
+// giữ video chạy trong đoạn đã cắt, tới giờ hiện thì phát từ đầu đoạn
+function giuDoan(t){
+  for(const src of dsFile()){
+    if(!laVideo(src)) continue;
+    const e = nguon(src), o = suaCua(src), hien = dangHien(src, t);
+    const het = o.b === null ? Infinity : o.b;
+    if((hien && !e.dangMo) || (!e.seeking && (e.currentTime >= het || e.currentTime < o.a - .25))){
+      e.currentTime = o.a;
+    }
+    e.dangMo = hien;
+    if(e.paused) e.play().catch(() => {});
+  }
+}
+function theVideo(x, y, m, la, e, src){
+  g.save();
+  khung(x,y,CW,CH,12);
+  g.fillStyle = m.nen; g.fill();
+  g.clip();
+  veKin(e, x, y, src);
+  g.restore();
+  khung(x,y,CW,CH,12);
+  g.lineWidth = 3; g.strokeStyle = la ? '#f2c85a' : m.vien; g.stroke();
+}
+function khung(x,y,w,h,r){
+  g.beginPath();
+  g.moveTo(x+r,y);
+  g.arcTo(x+w,y,x+w,y+h,r);
+  g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r);
+  g.arcTo(x,y,x+w,y,r);
+  g.closePath();
+}
+
+
+function the(x,y,m,trung,hinh){
+  khung(x,y,CW,CH,12);
+  g.fillStyle = m.nen; g.fill();
+  const im = anh(hinh);
+  if(im){
+    g.save(); g.clip();
+    veKin(im, x, y, hinh);
+    g.restore();
+  } else if(!trung){
+    g.fillStyle = 'rgba(0,0,5,.7)';
+    g.beginPath(); g.arc(x+CW/2, y+72, 32, 0, 7); g.fill();
+    g.beginPath();
+    g.moveTo(x+25, y+CH-4);
+    g.lineTo(x+25, y+155);
+    g.quadraticCurveTo(x+27, y+114, x+CW/2, y+114);
+    g.quadraticCurveTo(x+CW-27, y+114, x+CW-25, y+155);
+    g.lineTo(x+CW-25, y+CH-4);
+    g.fill();
+  }
+  khung(x,y,CW,CH,12);
+  g.lineWidth = 3; g.strokeStyle = trung ? '#f2c85a' : m.vien; g.stroke();
+}
+// quãng đường: chạy đều rồi chậm dần, dừng đúng giữa ô
+function tinh(m, t){
+  const T = m.cham + (m.dung - m.cham)/3;
+  const so = Math.round(CFG.tocDo*T/BUOC), S = so*BUOC, v = S/T;
+  if(t < m.cham) return {p:v*t, v:v, so:so};
+  const u = Math.min((t-m.cham)/(m.dung-m.cham), 1);
+  const D = v*(m.dung-m.cham)/3;
+  return {p: S - D*Math.pow(1-u,3), v: v*Math.pow(1-u,2), so:so};
+}
+
+
+const LE = 90, VIEN = 3;
+function theSan(m, la, hinh){
+  const co = !laVideo(hinh) && anh(hinh) ? hinh : '';
+  const khoa = m.nen + (la?1:0) + (co ? ma(co) : 0);
+  const net = dung(khoa, CW+VIEN*2, CH+VIEN*2, () => the(VIEN,VIEN,m,la,co));
+  // bản nhoè theo chiều chạy
+  const nhoe = h => dung(khoa+'n'+h, CW+VIEN*2+LE, CH+VIEN*2, () => {
+    for(let k=5;k>=0;k--){
+      g.globalAlpha = k ? .22 : .5;
+      dan(net, (h > 0 ? LE : 0) - h*k*17, 0);
+    }
+  });
+  return {net, nhoe};
+}
+
+function dai(y, moc, t, huong, m, ds, giua){
+  const q = tinh(moc, t);
+  const trung = -huong*q.so;
+  const dich = q.p*huong;
+  const nhoe = Math.min(q.v/CFG.tocDo, 1);
+  const dau = Math.floor((-W/2 - dich)/BUOC) - 1;
+  for(let n=dau; n<dau+Math.ceil(W/BUOC)+4; n++){
+    const x = W/2 - CW/2 + n*BUOC + dich;
+    if(x > W+LE || x < -CW-LE) continue;
+    const la = n === trung;
+    const hinh = locHien(la ? giua : ds.length ? ds[((n % ds.length) + ds.length) % ds.length] : '', t);
+    const phim = laVideo(hinh) && anh(hinh);
+    if(phim){
+      if(nhoe < .5) theVideo(x, y, m, la, phim, hinh);
+      else for(let k=3;k>=0;k--){
+        g.globalAlpha = k ? .22 : .55;
+        veKin(phim, x - huong*k*26*nhoe, y, hinh);
+        g.globalAlpha = 1;
+      }
+      continue;
+    }
+    const s = theSan(m, la, hinh);
+    if(nhoe < .5){ dan(s.net, x-VIEN, y-VIEN); }
+    if(nhoe > .03){
+      g.globalAlpha = Math.min(nhoe*2, 1);
+      dan(s.nhoe(huong), x-VIEN - (huong > 0 ? LE : 0), y-VIEN);
+      g.globalAlpha = 1;
+    }
+  }
+  dan(dung('mep', W, CH+6, () => {
+    const l = g.createLinearGradient(0,0,W,0);
+    l.addColorStop(0,'rgba(2,2,16,.7)');
+    l.addColorStop(.28,'rgba(2,2,16,0)');
+    l.addColorStop(.72,'rgba(2,2,16,0)');
+    l.addColorStop(1,'rgba(2,2,16,.7)');
+    g.fillStyle = l; g.fillRect(0,0,W,CH+6);
+  }), 0, y-3);
+}
+
+// ô trắng phát sáng, chỉ tính bóng đổ một lần
+function oSan(y,h,sang){
+  dan(dung('o'+y, 261, h+80, () => {
+    g.shadowColor = sang; g.shadowBlur = 28*K;
+    g.strokeStyle = '#fff'; g.lineWidth = 4;
+    khung(40,40,181,h,16);
+    g.stroke(); g.stroke();
+  }), W/2-130, y-40);
+}
+
+// ===== hiệu ứng nổ khi chọn trúng =====
+const ngauNhien = i => { const v = Math.sin(i*127.1 + 311.7)*43758.5453; return v - Math.floor(v); };
+const MAU_NO = ['#fff6c9','#ffd45a','#ff9d2e','#ff5c7a','#7fd8ff'];
+function haoQuang(){
+  return dung('hao', 520, 520, () => {
+    const r = g.createRadialGradient(260,260,0,260,260,260);
+    r.addColorStop(0,'rgba(255,250,220,1)');
+    r.addColorStop(.28,'rgba(255,200,70,.75)');
+    r.addColorStop(.6,'rgba(255,110,30,.22)');
+    r.addColorStop(1,'rgba(255,90,0,0)');
+    g.fillStyle = r; g.fillRect(0,0,520,520);
+  });
+}
+function tiaSang(){
+  return dung('tia', 760, 760, () => {
+    g.translate(380,380);
+    const r = g.createRadialGradient(0,0,40,0,0,380);
+    r.addColorStop(0,'rgba(255,235,160,.85)');
+    r.addColorStop(1,'rgba(255,170,40,0)');
+    g.fillStyle = r;
+    for(let i=0;i<18;i++){
+      const a = i*Math.PI/9, b = i%2 ? .045 : .1;
+      g.beginPath(); g.moveTo(0,0);
+      g.arc(0,0,380,a-b,a+b); g.fill();
+    }
+  });
+}
+function loe(y, t, luc, m, hinh){
+  const d = t - luc;
+  if(d < 0) return;
+  const x = W/2, het = Math.max(0, 1 - d/1.4);
+  hinh = locHien(hinh, t);
+  // thẻ trúng nảy to rồi lắng lại
+  const to = 1 + (d < .9 ? .2*Math.exp(-5*d)*Math.cos(14*d) : 0);
+
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  if(d < .16){
+    g.fillStyle = 'rgba(255,240,200,' + .3*(1-d/.16) + ')';
+    g.fillRect(0,0,W,H);
+  }
+  g.translate(x,y);
+  if(het > 0){
+    g.globalAlpha = het;
+    g.save(); g.rotate(d*.9); dan(tiaSang(), -380, -380); g.restore();
+  }
+  g.globalAlpha = .22 + .78*Math.pow(het,2);
+  dan(haoQuang(), -260, -260);
+  g.restore();
+
+  g.save();
+  g.translate(x,y); g.scale(to,to);
+  const phim = laVideo(hinh) && anh(hinh);
+  if(phim) theVideo(-CW/2, -CH/2, m, true, phim, hinh);
+  else dan(theSan(m, true, hinh).net, -CW/2-VIEN, -CH/2-VIEN);
+  khung(-CW/2-5, -CH/2-5, CW+10, CH+10, 16);
+  g.strokeStyle = '#ffe27a'; g.lineWidth = 5; g.stroke();
+  g.strokeStyle = 'rgba(255,190,50,.35)'; g.lineWidth = 14; g.stroke();
+  g.restore();
+
+  if(het <= 0) return;
+  g.save();
+  g.translate(x,y);
+  g.globalCompositeOperation = 'lighter';
+  // hai vòng sóng xung kích
+  for(const tre of [0, .14]){
+    const u = (d - tre)/.6;
+    if(u <= 0 || u >= 1) continue;
+    g.globalAlpha = 1 - u;
+    g.strokeStyle = tre ? '#ff9d2e' : '#fff3c0';
+    g.lineWidth = 14*(1-u) + 1;
+    g.beginPath(); g.arc(0,0, 60 + 330*(1-Math.pow(1-u,3)), 0, 7); g.stroke();
+  }
+  // tia lửa bắn ra, chậm dần và rơi nhẹ
+  g.lineCap = 'round';
+  for(let i=0;i<80;i++){
+    const a = ngauNhien(i)*6.283, v = 150 + ngauNhien(i+90)*330;
+    const song = .55 + ngauNhien(i+180)*.8;
+    if(d > song) continue;
+    const vt = u => {
+      const r = 40 + v*(1-Math.exp(-3.2*u))/1.2;
+      return [Math.cos(a)*r, Math.sin(a)*r + 170*u*u];
+    };
+    const p = vt(d), q = vt(Math.max(0, d-.055));
+    g.globalAlpha = 1 - d/song;
+    g.strokeStyle = MAU_NO[i%3];
+    g.lineWidth = 2 + ngauNhien(i+270)*3.5;
+    g.beginPath(); g.moveTo(q[0],q[1]); g.lineTo(p[0],p[1]); g.stroke();
+  }
+  // pháo giấy
+  g.globalCompositeOperation = 'source-over';
+  for(let i=0;i<34;i++){
+    const a = ngauNhien(i+400)*6.283, v = 90 + ngauNhien(i+500)*230;
+    const r = v*(1-Math.exp(-3*d));
+    g.save();
+    g.globalAlpha = Math.min(1, het*2);
+    g.translate(Math.cos(a)*r, Math.sin(a)*r*.8 - 40*d + 210*d*d);
+    g.rotate(a + d*(4 + i%5));
+    g.scale(1, Math.cos(d*9 + i));
+    g.fillStyle = MAU_NO[1 + i%4];
+    g.fillRect(-6,-4,12,8);
+    g.restore();
+  }
+  g.restore();
+}
+
+// ô trắng đứng yên ở giữa
+function oChon(y,h,sang){
+  g.save();
+  g.shadowColor = sang; g.shadowBlur = 28;
+  g.strokeStyle = '#fff'; g.lineWidth = 4;
+  khung(198,y,181,h,16);
+  g.stroke(); g.stroke();
+  g.restore();
+}
+
+
+function chu(t,y,co,mau,dam){
+  g.font = dam+' '+co+FONT;
+  g.fillStyle = mau;
+  g.fillText(t, W/2, y, W-40);
+}
+function hop(x,y,w,h){
+  khung(x,y,w,h,10);
+  g.fillStyle = 'rgba(8,8,20,.5)'; g.fill();
+}
+
+function quang(y,mau){
+  const r = g.createRadialGradient(W/2,y,0,W/2,y,400);
+  r.addColorStop(0,mau); r.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0,y-400,W,800);
+}
+
+
+function nhan(t,y,hopY,co,mau,dam,cao){
+  if(!t) return;
+  g.font = dam+' '+co+FONT;
+  const r = Math.min(g.measureText(t).width + 34, W-16);
+  hop((W-r)/2, hopY, r, cao);
+  chu(t,y,co,mau,dam);
+}
+
+function veKhung(t){
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  dan(dung('nen', W, H, () => {
+    g.fillStyle = '#020210'; g.fillRect(0,0,W,H);
+    quang(341,'rgba(100,12,40,.55)');
+    quang(747,'rgba(18,35,130,.65)');
+  }), 0, 0);
+  nhan(CFG.tieuDe,128,104,27,'#ffd45a',800,47);
+  nhan(CFG.nhanTren,199,182,20,'#fff',700,32);
+
+  dai(238, TREN, t, 1, {nen:'#3a0716', vien:'#80607f'}, CFG.anhTren, CFG.giuaTren);
+  oSan(219,245,'#e58ac0');
+
+  const moc = [0,1,2,3.75,TREN.loe,6.75,DUOI.loe];
+  let i = 0;
+  moc.forEach((m,k) => { if(t >= m) i = k; });
+  const c = CFG.chu[i], kq = i === 4 || i === 6, co = kq ? 34 : 28;
+  const them = t >= HET ? cauThem(t) : null;
+  if(them){ veCauThem(them); }
+  else if(c[0] || c[1]){
+    g.save();
+    if(kq){
+      const bat = 1 + .45*Math.max(0, 1 - (t - moc[i])/.28);
+      g.translate(W/2, 535); g.scale(bat,bat); g.translate(-W/2, -535);
+    }
+    g.font = '800 '+co+FONT;
+    const a = g.measureText(c[0]).width;
+    g.font = '600 18'+FONT;
+    const r = Math.min(Math.max(a, g.measureText(c[1]).width, 150) + 36, W-16);
+    hop((W-r)/2, 498, r, c[1] ? 82 : 52);
+    chu(c[0], 524, co, kq ? '#ffd45a' : '#fff', 800);
+    chu(c[1], 560, 18, '#bcd2ff', 600);
+    g.restore();
+  }
+
+  dai(644, DUOI, t, -1, {nen:'#081445', vien:'#5a65a8'}, CFG.anhDuoi, CFG.giuaDuoi);
+  oSan(631,233,'#7f98ff');
+  nhan(CFG.nhanDuoi,894,877,20,'#fff',700,32);
+  loe(238+CH/2, t, TREN.loe, {nen:'#3a0716', vien:'#80607f'}, CFG.giuaTren);
+  loe(644+CH/2, t, DUOI.loe, {nen:'#081445', vien:'#5a65a8'}, CFG.giuaDuoi);
+}
+
+function quang(y,mau){
+  const r = g.createRadialGradient(W/2,y,0,W/2,y,400);
+  r.addColorStop(0,mau); r.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0,y-400,W,800);
+}
+
+let batDau = null, khiXong = null, hienTai = 0, khungId = 0, luot = 0;
+function veLai(){ veKhung(hienTai); }
+function vong(now){
+  if(batDau === null) batDau = now;
+  hienTai = (now - batDau)/1000;
+  giuDoan(hienTai);
+  veKhung(hienTai);
+  if(hienTai >= tongGiay()){
+    if(khiXong){ const f = khiXong; khiXong = null; f(); }
+    if(!coVideo()) return;       // không có video thì nghỉ, đỡ tốn pin
+  }
+  khungId = requestAnimationFrame(vong);
+}
+// nạp ảnh và dựng hình xong mới quay, tránh giật lúc đầu
+async function quayLai(){
+  const lan = ++luot;
+  cancelAnimationFrame(khungId);
+  await Promise.all(dsFile().map(async src => {
+    const e = nguon(src);
+    if(!laVideo(src)) return e.decode().catch(() => {});
+    if(e.readyState < 2) await new Promise(ok => {
+      e.addEventListener('loadeddata', ok, {once:true});
+      e.addEventListener('error', ok, {once:true});
+      setTimeout(ok, 4000);
+    });
+    e.currentTime = suaCua(src).a;
+    e.dangMo = false;
+    await e.play().catch(() => {});
+  }));
+  const hang = [[{nen:'#3a0716', vien:'#80607f'}, CFG.anhTren, CFG.giuaTren, 1],
+                [{nen:'#081445', vien:'#5a65a8'}, CFG.anhDuoi, CFG.giuaDuoi, -1]];
+  for(const [m, a, giua, h] of hang){
+    (a.length ? a : ['']).forEach(x => theSan(m,false,x).nhoe(h));
+    theSan(m,true,giua).nhoe(h);
+  }
+  veKhung(0); veKhung(TREN.loe+.1); veKhung(0);
+  await new Promise(r => setTimeout(r, 150));
+  if(lan !== luot) return;
+  hienTai = 0; batDau = null;
+  khungId = requestAnimationFrame(vong);
+}
+cv.onclick = () => { if(!khiXong) quayLai(); };
+addEventListener('load', dungLai);
+addEventListener('resize', () => { if(!khiXong) dungLai(); });
+</script>
+<script>
+const MAC_DINH = {
+  tieuDe:'VÒNG QUAY SINH TỬ', nhanTren:'KẺ TRUY ĐUỔI', nhanDuoi:'NGƯỜI BẢO VỆ', tocDo:2100, sua:{}, them:[], tiLe:'9:16', chatLuong:720, fps:30, dinhDang:'mp4',
+  chu:[['Hai lượt quay!','Two spins!'],
+       ['Một người bảo vệ bạn...','One will protect you...'],
+       ['một kẻ truy đuổi bạn!','one will hunt you!'],
+       ['Kẻ truy đuổi bạn tối nay là...','Tonight, your hunter is...'],
+       ['DRACULA!',''],
+       ['Còn người bảo vệ bạn là...','And your protector is...'],
+       ['THÁNH GIÓNG!','Saint Gióng!']],
+  anhTren:[], anhDuoi:[], giuaTren:'', giuaDuoi:''
+};
+const CFG = JSON.parse(JSON.stringify(MAC_DINH));
+</script>
+<script>
+const KHOA = 'vongquay';
+const sao = o => JSON.parse(JSON.stringify(o));
+// IndexedDB chứa được file lớn như video
+function kv(cheDo, lam){
+  return new Promise((ok, loi) => {
+    const m = indexedDB.open(KHOA, 1);
+    m.onupgradeneeded = () => m.result.createObjectStore('kv');
+    m.onerror = () => loi(m.error);
+    m.onsuccess = () => {
+      const gd = m.result.transaction('kv', cheDo), yc = lam(gd.objectStore('kv'));
+      gd.oncomplete = () => { ok(yc.result); m.result.close(); };
+      gd.onerror = gd.onabort = () => { loi(gd.error); m.result.close(); };
+    };
+  });
+}
+async function napLai(){
+  let cu = null;
+  try{ cu = await kv('readonly', k => k.get('cfg')); }catch(e){}
+  if(!cu) try{ cu = JSON.parse(localStorage.getItem(KHOA)); }catch(e){}
+  if(!cu) return;
+  Object.assign(CFG, cu);
+  veBang(); dungLai();
+}
+const $ = id => document.getElementById(id);
+const bao = t => $('tb').textContent = t;
+let hen = 0;
+function luu(){
+  if(batDau !== null && !khiXong) veLai();
+  clearTimeout(hen);
+  hen = setTimeout(() => {
+    const loi = () => bao('File lớn quá nên không lưu được cho lần sau.');
+    try{ kv('readwrite', k => k.put(CFG, 'cfg')).catch(loi); }catch(e){ loi(); }
+  }, 500);
+}
+function tao(the, thuoc, cha){
+  const e = Object.assign(document.createElement(the), thuoc);
+  if(cha) cha.appendChild(e);
+  return e;
+}
+// thu nhỏ ảnh cho nhẹ
+function docAnh(file){
+  return new Promise((ok, loi) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, 420/Math.max(im.width, im.height));
+      const c = tao('canvas', {width:Math.round(im.width*s), height:Math.round(im.height*s)});
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/webp', .85));
+    };
+    im.onerror = loi;
+    im.src = url;
+  });
+}
+// video giữ nguyên, chỉ kiểm tra dung lượng và máy đọc được không
+async function docVideo(file){
+  if(file.size > 25*1024*1024) throw new Error('Video quá 25 MB, hãy cắt ngắn hoặc nén lại.');
+  const src = await new Promise((ok, loi) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).replace(/^data:[^;,]*/, 'data:' + (file.type || 'video/mp4')));
+    r.onerror = loi;
+    r.readAsDataURL(file);
+  });
+  await new Promise((ok, loi) => {
+    const v = document.createElement('video');
+    const hong = () => loi(new Error('Trình duyệt không đọc được video này, hãy dùng MP4 (H.264).'));
+    v.muted = true; v.preload = 'auto';
+    v.onloadeddata = () => v.videoWidth ? ok() : hong();
+    v.onerror = hong;
+    setTimeout(hong, 8000);
+    v.src = src;
+  });
+  return src;
+}
+function oAnh(cha, src, nhieu, nhan, xoa){
+  const o = tao('label', {className:'o' + (src ? ' co' : ''), textContent: src ? '' : '+'}, cha);
+  o.style.margin = 0;
+  if(src){
+    if(laVideo(src)){
+      tao('video', {src, muted:true, loop:true, autoplay:true, playsInline:true}, o);
+      tao('em', {textContent:'▶ video'}, o);
+    } else o.style.backgroundImage = 'url(' + src + ')';
+    o.onclick = e => {
+      if(e.target === f || e.target.className === 'xoa') return;
+      e.preventDefault();
+      moSua(src, () => f.click(), () => { xoa(); luu(); veBang(); quayLai(); });
+    };
+    const x = tao('span', {className:'xoa', textContent:'×'}, o);
+    x.onclick = e => { e.preventDefault(); xoa(); luu(); veBang(); quayLai(); };
+  }
+  const f = tao('input', {type:'file', accept:'image/*,video/*', multiple:nhieu}, o);
+  f.onchange = async () => {
+    bao('Đang nạp file...');
+    let loi = '';
+    for(const file of f.files){
+      try{
+        const phim = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name);
+        nhan(await (phim ? docVideo(file) : docAnh(file)));
+      }catch(e){ loi = e && e.message ? e.message : 'Không đọc được file này, thử file khác.'; }
+    }
+    bao(loi);
+    luu(); veBang(); quayLai();
+  };
+}
+// bảng chỉnh sửa khi bấm vào ảnh hoặc video
+function moSua(src, doiFile, xoaFile){
+  const phim = laVideo(src), khoa = khoaFile(src), o = suaCua(src);
+  const tong = +tongGiay().toFixed(1);
+  const phu = tao('div', {className:'phu'}, document.body);
+  const hop = tao('div', {className:'hop-sua'}, phu);
+  tao('h3', {textContent: phim ? '✂️ Sửa video' : '✂️ Sửa ảnh'}, hop);
+  const c = tao('canvas', {width:308, height:414}, hop), x = c.getContext('2d');
+  tao('div', {className:'goi-y', textContent:'Kéo trên khung để chọn vùng cắt'}, hop);
+  const e = phim ? tao('video', {muted:true, playsInline:true, loop:true, src}) : tao('img', {src});
+  let chay = true, dai = 0;
+  const co = () => [e.videoWidth || e.naturalWidth, e.videoHeight || e.naturalHeight];
+  (function ve(){
+    if(!chay) return;
+    const [w,h] = co();
+    if(w){
+      if(phim && !e.seeking && (e.currentTime >= (o.b === null ? Infinity : o.b) || e.currentTime < o.a - .25))
+        e.currentTime = o.a;
+      const k = Math.max(c.width/w, c.height/h)*o.z;
+      x.drawImage(e, (w-c.width/k)*o.x, (h-c.height/k)*o.y, c.width/k, c.height/k, 0, 0, c.width, c.height);
+    }
+    requestAnimationFrame(ve);
+  })();
+  // kéo để dời vùng cắt
+  let cu = null;
+  c.onpointerdown = v => { cu = [v.clientX, v.clientY]; c.setPointerCapture(v.pointerId); };
+  c.onpointerup = c.onpointercancel = () => cu = null;
+  c.onpointermove = v => {
+    const [w,h] = co();
+    if(!cu || !w) return;
+    const r = c.getBoundingClientRect(), k = Math.max(r.width/w, r.height/h)*o.z;
+    const du = [w*k - r.width, h*k - r.height], gioiHan = n => Math.min(1, Math.max(0, n));
+    if(du[0] > 1) o.x = gioiHan(o.x - (v.clientX - cu[0])/du[0]);
+    if(du[1] > 1) o.y = gioiHan(o.y - (v.clientY - cu[1])/du[1]);
+    cu = [v.clientX, v.clientY];
+  };
+
+  const keo = (ten, min, max, buoc, gt, hienSo, doi) => {
+    const l = tao('label', {}, hop);
+    const r = tao('input', {type:'range', min, max, step:buoc}, hop);
+    r.value = gt;
+    const cap = () => l.textContent = ten + ': ' + hienSo(+r.value);
+    r.oninput = () => { doi(+r.value, r); cap(); };
+    cap();
+    return {r, dat: v => { r.value = v; cap(); }};
+  };
+  const giay = v => v.toFixed(1) + ' giây';
+  keo('Phóng to', 1, 4, .05, o.z, v => v.toFixed(2) + '×', v => o.z = v);
+
+  if(phim){
+    const khu = tao('div', {}, hop);
+    e.onloadedmetadata = () => {
+      dai = isFinite(e.duration) ? e.duration : 0;
+      e.play().catch(() => {});
+      if(!dai) return;
+      let tu, den;
+      const het = () => o.b === null ? dai : o.b;
+      tu = keo('✂️ Cắt video từ', 0, dai.toFixed(2), .1, o.a, giay, v => {
+        o.a = Math.min(v, Math.max(0, het() - .3));
+        tu.r.value = o.a; e.currentTime = o.a;
+      });
+      den = keo('✂️ Cắt video đến', 0, dai.toFixed(2), .1, het(), giay, v => {
+        const m = Math.max(v, o.a + .3);
+        o.b = m >= dai - .05 ? null : m;
+        den.r.value = m; e.currentTime = Math.max(o.a, m - .5);
+      });
+      khu.append(tu.r.previousSibling, tu.r, den.r.previousSibling, den.r);
+    };
+  }
+
+  const khuGio = tao('div', {}, hop);
+  let batDauHien, ketThucHien;
+  batDauHien = keo('⏱ Hiện từ lúc', 0, tong, .1, Math.min(o.tu, tong), giay, v => {
+    o.tu = Math.min(v, (o.den === null ? tong : o.den) - .1);
+    o.tu = Math.max(0, +o.tu.toFixed(1));
+    batDauHien.r.value = o.tu;
+  });
+  ketThucHien = keo('⏱ Ẩn lúc', 0, tong, .1, o.den === null ? tong : o.den, giay, v => {
+    const m = +Math.max(v, o.tu + .1).toFixed(1);
+    o.den = m >= tong ? null : m;
+    ketThucHien.r.value = m;
+  });
+  tao('div', {className:'goi-y', textContent:'Ô trên dừng ở giây 5.2, ô dưới dừng ở giây 7.9'}, hop);
+
+  const dong = () => { chay = false; if(phim){ e.pause(); e.removeAttribute('src'); e.load(); } phu.remove(); };
+  const nut = (cha, ten, lam, lop) => tao('button', {textContent:ten, className:lop || ''}, cha).onclick = lam;
+  const h1 = tao('div', {className:'thanh'}, hop);
+  nut(h1, 'Đổi file', () => { dong(); doiFile(); });
+  nut(h1, 'Xoá', () => { dong(); xoaFile(); });
+  nut(h1, 'Đặt lại', () => {
+    delete CFG.sua[khoa]; dong(); hinhSan = {}; luu(); quayLai(); moSua(src, doiFile, xoaFile);
+  });
+  const h2 = tao('div', {className:'thanh'}, hop);
+  nut(h2, 'Huỷ', dong);
+  nut(h2, '✓ Xong', () => {
+    CFG.sua = Object.assign({}, CFG.sua, {[khoa]: o});
+    dong(); hinhSan = {}; luu(); veBang(); quayLai();
+  }, 'chinh');
+}
+function oChu(cha, giaTri, doi, goiY){
+  const i = tao('input', {type:'text', value:giaTri, placeholder:goiY || ''}, cha);
+  i.oninput = () => { doi(i.value); luu(); };
+}
+let tab = 'anh';
+function veBang(){
+  const b = $('bang'), cuon = b.scrollTop;
+  b.innerHTML = '';
+  const khoi = (t, lop) => {
+    const d = tao('div', {className:'the ' + (lop || '')}, b);
+    tao('h3', {textContent:t}, d);
+    return d;
+  };
+  const nh = (d,t) => tao('label', {textContent:t}, d);
+
+  if(tab === 'anh'){
+    [['Tren','Ô trên','do'],['Duoi','Ô dưới','xanh']].forEach(([k, ten, lop]) => {
+      const d = khoi(ten, lop);
+      tao('label', {textContent:'Bấm vào ảnh/video đã thêm để cắt và chỉnh thời gian'}, d);
+      nh(d, 'Ảnh hoặc video ô giữa (ô trúng)');
+      oAnh(tao('div', {className:'ds'}, d), CFG['giua'+k], false, s => CFG['giua'+k] = s, () => CFG['giua'+k] = '');
+      nh(d, 'Ảnh hoặc video các ô chạy (chọn được nhiều)');
+      const g2 = tao('div', {className:'ds'}, d);
+      const ds = CFG['anh'+k];
+      ds.forEach((s,i) => oAnh(g2, s, false, m => ds[i] = m, () => ds.splice(i,1)));
+      oAnh(g2, '', true, s => ds.push(s));
+    });
+  }
+  if(tab === 'chu'){
+    const d = khoi('Chữ chính');
+    [['tieuDe','Tiêu đề'],['nhanTren','Tên ô trên'],['nhanDuoi','Tên ô dưới']].forEach(([k,t]) => {
+      nh(d,t); oChu(d, CFG[k], v => CFG[k] = v);
+    });
+    const cau = (d,i,t) => {
+      nh(d,t);
+      oChu(d, CFG.chu[i][0], v => CFG.chu[i][0] = v, 'Tiếng Việt');
+      oChu(d, CFG.chu[i][1], v => CFG.chu[i][1] = v, 'Dòng phụ (có thể để trống)');
+    };
+    cau(khoi('Tên nhân vật trên','do'), 4, 'Hiện khi ô trên dừng');
+    cau(khoi('Tên nhân vật dưới','xanh'), 6, 'Hiện khi ô dưới dừng');
+    const l = khoi('Lời dẫn');
+    [[0,'Câu 1'],[1,'Câu 2'],[2,'Câu 3'],[3,'Câu 4'],[5,'Câu 5']].forEach(([i,t]) => cau(l,i,t));
+
+    const m = khoi('Câu thêm (hiện sau khi quay xong)');
+    const dai = tao('label', {}, m);
+    const tinhDai = () => dai.textContent = 'Video dài: ' + +tongGiay().toFixed(1) + ' giây';
+    tinhDai();
+    CFG.them.forEach((c,i) => {
+      nh(m, 'Câu thêm ' + (i+1));
+      oChu(m, c.vi, v => c.vi = v, 'Tiếng Việt');
+      oChu(m, c.en, v => c.en = v, 'Dòng phụ (có thể để trống)');
+      const h = tao('div', {className:'hang'}, m);
+      tao('span', {textContent:'Hiện trong (giây)'}, h);
+      const so = tao('input', {type:'number', min:.5, max:30, step:.5, value:c.giay}, h);
+      so.oninput = () => { c.giay = +so.value; luu(); tinhDai(); };
+      so.onchange = () => { so.value = c.giay = giayCau(c); luu(); tinhDai(); };
+      tao('button', {textContent:'Xoá'}, h).onclick = () => {
+        CFG.them.splice(i,1); luu(); veBang(); quayLai();
+      };
+    });
+    tao('button', {className:'them', textContent:'＋ Thêm câu'}, m).onclick = () => {
+      CFG.them.push({vi:'Câu mới của bạn', en:'', giay:2.5});
+      luu(); veBang();
+    };
+  }
+  if(tab === 'video'){
+    const nhom = (ten, khoa, ds) => {
+      const d = khoi(ten);
+      const o = tao('div', {className:'chon-ds'}, d);
+      ds.forEach(([gt, chinh, phu]) => {
+        const n = tao('button', {textContent:chinh, className: CFG[khoa] === gt ? 'chon' : ''}, o);
+        tao('small', {textContent:phu}, n);
+        n.onclick = () => { CFG[khoa] = gt; luu(); veBang(); if(khoa === 'tiLe') dungLai(); };
+      });
+    };
+    nhom('Định dạng khung hình', 'tiLe', [
+      ['9:16','Dọc 9:16','TikTok, Shorts, Reels'],
+      ['16:9','Ngang 16:9','YouTube'],
+      ['1:1','Vuông 1:1','Bài đăng Facebook, Instagram'],
+      ['4:5','Dọc 4:5','Bảng tin Instagram, Facebook']]);
+    nhom('Chất lượng', 'chatLuong', [
+      [480,'480p','Nhẹ, máy yếu'],
+      [720,'720p','HD, nên dùng'],
+      [1080,'1080p','Full HD'],
+      [1440,'1440p','2K, cần máy mạnh']]);
+    nhom('Số khung hình', 'fps', [
+      [30,'30 FPS','Nhẹ hơn'],
+      [60,'60 FPS','Mượt hơn, cần máy mạnh']]);
+    nhom('Loại file', 'dinhDang', [
+      ['mp4','MP4','Đăng được hầu hết nơi'],
+      ['webm','WebM','Dùng cho web']]);
+    const c = coXuat();
+    tao('label', {textContent:'Video xuất ra: ' + c.w + '×' + c.h + ' · ' + CFG.fps + ' FPS'}, b);
+  }
+  if(tab === 'khac'){
+    const d = khoi('Tốc độ quay');
+    const so = nh(d, CFG.tocDo + ' px/giây');
+    const r = tao('input', {type:'range', min:800, max:3500, step:100, value:CFG.tocDo}, d);
+    r.oninput = () => so.textContent = r.value + ' px/giây';
+    r.onchange = () => { CFG.tocDo = +r.value; luu(); quayLai(); };
+    const md = tao('button', {textContent:'Đặt lại mặc định'}, tao('div', {className:'thanh'}, b));
+    md.onclick = () => {
+      if(!confirm('Xoá hết ảnh và chữ đã sửa?')) return;
+      Object.assign(CFG, sao(MAC_DINH)); luu(); veBang(); quayLai();
+    };
+  }
+  b.scrollTop = cuon;
+}
+document.querySelectorAll('#tab button').forEach(n => n.onclick = () => {
+  tab = n.dataset.t;
+  document.querySelectorAll('#tab button').forEach(m => m.classList.toggle('chon', m === n));
+  veBang(); $('bang').scrollTop = 0;
+});
+function tai(blob, ten){
+  const a = tao('a', {href:URL.createObjectURL(blob), download:ten}, document.body);
+  a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+$('lai').onclick = quayLai;
+$('video').onclick = async () => {
+  if(!window.MediaRecorder || !cv.captureStream){
+    bao('Trình duyệt này không quay được video. Hãy mở bằng Chrome.'); return;
+  }
+  const mp4 = ['video/mp4;codecs=avc1.640033','video/mp4;codecs=avc1','video/mp4'];
+  const webm = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  const kieu = (CFG.dinhDang === 'mp4' ? [...mp4, ...webm] : [...webm, ...mp4])
+    .find(k => MediaRecorder.isTypeSupported(k));
+  const co = coXuat();
+  datTiLe(co.k);
+  const luong = cv.captureStream(CFG.fps);
+  const may = new MediaRecorder(luong, {mimeType:kieu,
+    videoBitsPerSecond: Math.min(30000000, Math.max(2500000, Math.round(co.w*co.h*CFG.fps*.15)))});
+  const manh = [];
+  may.ondataavailable = e => { if(e.data.size) manh.push(e.data); };
+  may.onstop = () => {
+    const duoi = kieu.includes('mp4') ? 'mp4' : 'webm';
+    tai(new Blob(manh, {type:kieu.split(';')[0]}), 'vong-quay-' + co.w + 'x' + co.h + '.' + duoi);
+    luong.getTracks().forEach(t => t.stop());
+    $('video').disabled = $('lai').disabled = false;
+    $('bang').style.pointerEvents = $('tab').style.pointerEvents = '';
+    datTiLe(tiLeXem()); veLai();
+    bao('Đã tạo video ' + duoi.toUpperCase() + ' ' + co.w + '×' + co.h + '.');
+  };
+  $('video').disabled = $('lai').disabled = true;
+  $('bang').style.pointerEvents = $('tab').style.pointerEvents = 'none';
+  bao('Đang quay video ' + +tongGiay().toFixed(1) + ' giây, đừng tắt màn hình hay chuyển app...');
+  khiXong = () => setTimeout(() => may.stop(), 100);
+  await quayLai();
+  may.start();
+};
+$('code').onclick = () => {
+  const dong = '<' + '/script>';
+  const html = '<!DOCTYPE html>\n<html lang="vi">\n<head>\n<meta charset="UTF-8">\n' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Vòng Quay</title>\n' +
+    '<style>html,body{margin:0;height:100%;background:#020210;overflow:hidden}' +
+    'body{display:flex;align-items:center;justify-content:center;height:100vh;height:100dvh}' +
+    'canvas{display:block}</style>\n</head>\n<body>\n<canvas id="c"></canvas>\n' +
+    '<script>\nconst CFG = ' + JSON.stringify(CFG).replace(/</g,'\\u003c') + ';\n' + dong + '\n' +
+    '<script>' + $('may').textContent + dong + '\n</body>\n</html>\n';
+  tai(new Blob([html], {type:'text/html'}), 'vong-quay-cua-toi.html');
+  bao('Đã tạo file code.');
+};
+veBang();
+napLai();
+</script>
+</body>
+</html>
